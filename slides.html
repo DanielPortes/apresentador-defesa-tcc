@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slides da defesa</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+/* base do visualizador de slides (1920x1080), igual ao usado nas miniaturas */
+* { margin: 0 }
+html, body { height: 100%; background: #000; overflow: hidden; }
+body { font: 32px/1.2 sans-serif; }
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; counter-reset: page; }
+#stage > section { position: absolute; inset: 0; width: 1920px !important; height: 1080px !important; overflow: hidden !important; box-sizing: border-box !important; isolation: isolate; visibility: hidden; }
+#stage > section.on { visibility: visible; }
+aside, noscript { display: none !important }
+h1 { font-size: 96px; font-weight: 600 } h2 { font-size: 64px; font-weight: 600 } h3 { font-size: 44px; font-weight: 600 }
+p, li, h1, h2, h3, td, th { overflow-wrap: break-word; text-wrap: pretty }
+table { width: 100%; border-collapse: separate; border-spacing: 0; border: solid #0003; border-width: 2px 0 0 2px }
+th, td { padding: .35em .6em; text-align: left; border: solid #0003; border-width: 0 2px 2px 0 }
+x-shape, x-icon, x-embed { display: block }
+x-shape[kind="arrow-right"] { clip-path: polygon(0 32%, 62% 32%, 62% 0, 100% 50%, 62% 100%, 62% 68%, 0 68%); }
+/* sem animações: o slide aparece pronto */
+*, *::before, *::after { animation: none !important; transition: none !important; }
+body.hidecursor, body.hidecursor * { cursor: none !important; }
+</style>
+<link rel="stylesheet" href="deck.css">
+</head><body>
+<div id="stage">
+<section id="cover" class="dark" data-transition="fade">
+<div style="display:flex; flex-direction:column; justify-content:space-between; height:792px;">
+<div class="col">
+<p class="eyebrow rise">Trabalho de Conclusão de Curso · Ciência da Computação · UFJF</p>
+<h1 class="rise2" style="color:var(--onDark); width:1500px;">Estudo comparativo de modelos para previsão horária de PM2,5</h1>
+</div>
+<div class="col rise3">
+<p class="body" style="color:var(--onDark); font-size:44px; margin:0 0 16px;">Daniel Fagundes Portes Fernandes</p>
+<p class="body" style="margin:0 0 8px;">Orientadora: Profa. Dra. Luciana Conceição Dias Campos</p>
+<p class="small">Defesa online · 9 de dezembro de 2026</p>
+</div>
+</div>
+
+</section>
+<section id="problema" class="num">
+<p class="eyebrow">O problema</p>
+<h2>PM2,5: partículas finas que chegam aos pulmões</h2>
+<div class="stage">
+<div class="split-r">
+<div class="col">
+<p class="body">O PM2,5 é a fração do material particulado com diâmetro de até 2,5 micrômetros. Por ser tão fino, penetra fundo no sistema respiratório e é associado a doenças respiratórias e cardiovasculares e ao aumento de internações e de mortalidade.</p>
+<p class="body">Saber com um dia de antecedência que a concentração vai subir pode apoiar alertas à população e ações preventivas.</p>
+</div>
+<div class="card blue">
+<h3>O que se quer prever</h3>
+<p class="body">A partir das medições até agora, o PM2,5 de cada uma das próximas 24 horas.</p>
+</div>
+</div>
+</div>
+
+</section>
+<section id="dificuldade" class="num alt">
+<p class="eyebrow">Por que é difícil</p>
+<h2>Uma série ruidosa, dados incompletos e nenhum consenso sobre o modelo</h2>
+<div class="stage">
+<div class="cards">
+<div class="card">
+<h3>Série ruidosa</h3>
+<p class="body">Subidas bruscas e curtas da concentração, que não se repetem como um ciclo.</p>
+</div>
+<div class="card">
+<h3>Dados incompletos</h3>
+<p class="body">Falhas do equipamento deixam horas, e até semanas, sem medição; muitas estações não medem meteorologia.</p>
+</div>
+<div class="card blue">
+<h3>Sem consenso</h3>
+<p class="body">Cada trabalho relata bons resultados para o modelo que propõe, mas faltam critérios padronizados para compará-los.</p>
+</div>
+</div>
+</div>
+
+</section>
+<section id="objetivo" class="num">
+<p class="eyebrow">Objetivo</p>
+<h2>Comparar diferentes modelos para a previsão horária de PM2,5 nas 24 horas seguintes</h2>
+<div class="stage">
+<div class="cards2" style="grid-template-columns:1fr 1fr 1fr 1fr; gap:24px;">
+<div class="card"><p class="stepnum">1</p><p class="body">Preparar as séries de PM2,5 e de variáveis exógenas, como o PM10, em exemplos de entrada e saída</p></div>
+<div class="card"><p class="stepnum">2</p><p class="body">Imputar os dados faltantes</p></div>
+<div class="card"><p class="stepnum">3</p><p class="body">Ajustar e treinar redes recorrentes, um modelo de árvores de decisão e uma regressão linear</p></div>
+<div class="card blue"><p class="stepnum">4</p><p class="body">Avaliar o erro médio, o erro ao longo das 24 horas e os picos de concentração, com teste estatístico</p></div>
+</div>
+</div>
+
+</section>
+<section id="estacao" class="num">
+<p class="eyebrow">Dados</p>
+<h2>Estação Sapo, de 2017 a 2023</h2>
+<div style="display:grid; grid-template-columns:500px 1fr; gap:64px; align-items:center;">
+<div class="col" style="gap:28px;">
+<div class="stat"><p class="big" style="font-size:88px;">38</p><p class="lab">estações da rede da FEAM (MG) com PM2,5 triadas por cobertura e lacunas</p></div>
+<div class="stat"><p class="big" style="font-size:88px;">51.205</p><p class="lab">horas com PM2,5 medido em sete anos</p></div>
+<div class="stat"><p class="big blue" style="font-size:88px;">≈ 590</p><p class="lab">horas de pico, com PM2,5 ≥ 35 µg/m³</p></div>
+</div>
+<div class="col" style="gap:16px;">
+<div class="fig" style="padding:16px;"><img src="img/812be65faf4e960a193af93298bc3590.png" alt="Série horária de PM2,5 da estação Sapo de 2017 a 2023, com a média diária e a linha de 35 microgramas por metro cúbico" style="width:1060px; height:452px;"></div>
+<p class="small">Conceição do Mato Dentro (MG). PM2,5 e PM10 horários; a estação não mede variáveis meteorológicas.</p>
+</div>
+</div>
+
+</section>
+<section id="divisao" class="num">
+<p class="eyebrow">Divisão temporal</p>
+<h2>Três anos reservados para o teste final</h2>
+<div class="fig" style="padding:16px; margin-bottom:28px;"><img src="img/358f11be8a12fb39f16c6b49c72ddbb0.png" alt="Divisão cronológica em bloco de treino, bloco de validação, teste preliminar e teste final, e as três partições da validação cruzada temporal" style="width:1632px; height:546px;"></div>
+<p class="line2"><b>Teste final (2021 a 2023):</b> não foi consultado em nenhuma escolha de variáveis, de modelos ou de hiperparâmetros.</p>
+
+</section>
+<section id="lacunas" class="num alt">
+<p class="eyebrow">Lacunas e imputação de dados</p>
+<h2>Só dados até o fim do treino</h2>
+<div style="display:grid; grid-template-columns:1fr 892px; gap:56px; align-items:center;">
+<div class="col" style="gap:24px;">
+<div class="card blue">
+<h3>Dentro do treino</h3>
+<p class="body">Interpolação linear entre o último valor medido antes da lacuna e o primeiro depois dela.</p>
+</div>
+<div class="card">
+<h3>Depois do fim do treino</h3>
+<p class="body">Repete o último valor medido, como em uso real: 15, –, –, 21 vira 15, 15, 15, 21.</p>
+</div>
+<p class="small">Indicador de ausência: 1 = imputado, 0 = medido. Valores imputados não entram no cálculo do erro.</p>
+</div>
+<div class="col" style="gap:16px;">
+<div class="fig" style="padding:16px;"><img src="img/09f352357daedab3aeb114a19207b90f.png" alt="Porcentagem de horas medidas em cada mês na estação Sapo, colorida pelo bloco cronológico, com a linha de 80 por cento" style="width:860px; height:511px;"></div>
+<p class="small">Maior lacuna: 48 dias, de 11/12/2019 a 28/01/2020, no bloco de validação.</p>
+</div>
+</div>
+
+</section>
+<section id="tarefa" class="num alt">
+<p class="eyebrow">Tarefa e variáveis</p>
+<h2>48 horas de entrada, 24 horas previstas</h2>
+<div class="col" style="gap:8px; margin-bottom:24px;">
+<p class="line2"><b style="color:var(--blue);">Janela de 48 horas:</b> PM2,5, PM10, indicadores de ausência, calendário e termos periódicos</p>
+<p class="line2"><b style="color:#2F7A4B;">Variáveis futuras conhecidas:</b> termos periódicos, PM10 do mesmo horário do dia anterior e sua variação em 3 h</p>
+</div>
+<div style="display:flex; justify-content:center;">
+<div class="fig" style="padding:16px;"><img src="img/9f0fc385205fc5acd7d3f69a51b2c7e7.png" alt="Linha do tempo com a previsão emitida às 14 h de quarta-feira: para cada hora prevista, usa-se o PM10 do mesmo horário do dia anterior e a sua variação em 3 horas" style="width:1130px; height:527px;"></div>
+</div>
+
+</section>
+<section id="modelos" class="num">
+<p class="eyebrow">Modelos</p>
+<h2>7 modelos treinados e 5 previsões ingênuas</h2>
+<table style="font-size:26px; color:var(--ink); width:1664px;">
+<tr><th style="width:15%;">Família</th><th style="width:29%;">Modelo</th><th style="width:56%;">Como produz as 24 horas</th></tr>
+<tr><td>LSTM</td><td>LSTM direta (LSTM-D)</td><td>Uma atenção resume os 48 estados; as 24 horas saem de uma vez</td></tr>
+<tr><td>LSTM</td><td>LSTM recursiva (LSTM-R)</td><td>Prevê uma hora e reinsere a previsão para a seguinte</td></tr>
+<tr><td>Seq2Seq</td><td>Seq2Seq básico</td><td>O decodificador prevê hora a hora, recebendo a previsão anterior</td></tr>
+<tr><td>Seq2Seq</td><td>Seq2Seq com atenção</td><td>A cada hora prevista, a atenção pondera as 48 horas da janela</td></tr>
+<tr><td>Seq2Seq</td><td>Seq2Seq com atenção por faixas</td><td>A atenção pondera seis faixas da janela; cada hora parte do mesmo estado</td></tr>
+<tr><td>XGBoost</td><td>XGBoost</td><td>Soma de árvores de decisão pequenas; um modelo por hora</td></tr>
+<tr><td>Regressão linear</td><td>Regressão Ridge</td><td>Regressão linear com penalização; uma por hora</td></tr>
+<tr style="background:#EAE7DE;"><td>Referência</td><td>Previsões ingênuas</td><td>Persistência, sazonais de 24 e 48 h, médias móveis de 6 e 24 h</td></tr>
+</table>
+
+</section>
+<section id="caminho" class="num alt">
+<p class="eyebrow">Caminho dos dados</p>
+<h2>Do arquivo bruto às métricas</h2>
+<div class="flow">
+<div class="step"><h3>1. Arquivo bruto</h3><p>PM2,5 e PM10 horários, de 2017 a 2023</p></div>
+<div class="arw"><x-shape kind="arrow-right" style="width:40px; height:20px; background:#5B6578;"></x-shape></div>
+<div class="step"><h3>2. Divisão por datas</h3><p>desenvolvimento (2017 a 2020) e teste final (2021 a 2023)</p></div>
+<div class="arw"><x-shape kind="arrow-right" style="width:40px; height:20px; background:#5B6578;"></x-shape></div>
+<div class="step"><h3>3. Imputação de dados</h3><p>só com dados até o fim do treino</p></div>
+<div class="arw"><x-shape kind="arrow-right" style="width:40px; height:20px; background:#5B6578;"></x-shape></div>
+<div class="step"><h3>4. Normalização e janelas</h3><p>média e desvio-padrão do treino; 48 h de entrada e 24 h previstas</p></div>
+<div class="step train"><h3>5. Busca de hiperparâmetros</h3><p>24 tentativas por modelo (exceto a Ridge); MAE médio das três partições</p></div>
+<div class="arw"><x-shape kind="arrow-right" style="width:40px; height:20px; background:#5B6578;"></x-shape></div>
+<div class="step train"><h3>6. Treino final</h3><p>bloco de treino; parada antecipada no bloco de validação; 4 sementes</p></div>
+<div class="arw"><x-shape kind="arrow-right" style="width:40px; height:20px; background:#5B6578;"></x-shape></div>
+<div class="step eval"><h3>7. Previsão do teste final</h3><p>24 horas a partir de cada hora de 2021 a 2023</p></div>
+<div class="arw"><x-shape kind="arrow-right" style="width:40px; height:20px; background:#5B6578;"></x-shape></div>
+<div class="step eval"><h3>8. Avaliação</h3><p>métricas de avaliação e comparação estatística</p></div>
+</div>
+<p class="small" style="margin-top:32px;">As etapas 3 e 4 são refeitas para cada partição da busca de hiperparâmetros e para o treino final. Em azul, a preparação dos dados; em verde, o treinamento; em laranja, a avaliação.</p>
+
+</section>
+<section id="avaliacao" class="num">
+<p class="eyebrow">Avaliação</p>
+<h2>Três perguntas, todas no teste final de 2021 a 2023</h2>
+<div class="stage">
+<div class="cards">
+<div class="card">
+<h3>Quanto erra?</h3>
+<p class="body">MAE, RMSE, R² e MBE, e o MAE em cada uma das 24 horas previstas</p>
+</div>
+<div class="card">
+<h3>E nas horas de pico?</h3>
+<p class="body">MAE nas horas com PM2,5 ≥ 35 µg/m³ (e ≥ 25 e ≥ 50) e a porcentagem de previsões abaixo do observado</p>
+</div>
+<div class="card blue">
+<h3>A diferença é real?</h3>
+<p class="body">IC de 95% da diferença de MAE para o modelo de menor MAE, por bootstrap em blocos de uma semana; ganho só se o IC exclui o zero</p>
+</div>
+</div>
+</div>
+
+</section>
+<section id="resultado" class="num dark">
+<p class="eyebrow">Resultado principal</p>
+<h2>XGBoost e regressão Ridge têm os menores erros, em empate estatístico</h2>
+<div class="col" style="gap:14px;">
+<div style="display:flex; align-items:center; gap:24px;"><p class="body" style="width:600px; margin:0; font-size:28px; color:var(--onDark); text-align:right;"><b>XGBoost</b></p><div style="width:803px; height:40px; background:#E39A57; border-radius:6px;"></div><p class="body" style="margin:0; font-size:28px; color:var(--onDark);"><b>2,767</b></p></div>
+<div style="display:flex; align-items:center; gap:24px;"><p class="body" style="width:600px; margin:0; font-size:28px; color:var(--onDark); text-align:right;"><b>Regressão Ridge</b></p><div style="width:811px; height:40px; background:#E39A57; border-radius:6px;"></div><p class="body" style="margin:0; font-size:28px; color:var(--onDark);"><b>2,794</b></p></div>
+<div style="display:flex; align-items:center; gap:24px;"><p class="body" style="width:600px; margin:0; font-size:28px; text-align:right;">Seq2Seq com atenção</p><div style="width:833px; height:40px; background:#7FA6D9; border-radius:6px;"></div><p class="body" style="margin:0; font-size:28px;">2,870</p></div>
+<div style="display:flex; align-items:center; gap:24px;"><p class="body" style="width:600px; margin:0; font-size:28px; text-align:right;">Seq2Seq com atenção por faixas</p><div style="width:835px; height:40px; background:#7FA6D9; border-radius:6px;"></div><p class="body" style="margin:0; font-size:28px;">2,876</p></div>
+<div style="display:flex; align-items:center; gap:24px;"><p class="body" style="width:600px; margin:0; font-size:28px; text-align:right;">LSTM-R</p><div style="width:855px; height:40px; background:#7FA6D9; border-radius:6px;"></div><p class="body" style="margin:0; font-size:28px;">2,944</p></div>
+<div style="display:flex; align-items:center; gap:24px;"><p class="body" style="width:600px; margin:0; font-size:28px; text-align:right;">Seq2Seq básico</p><div style="width:861px; height:40px; background:#7FA6D9; border-radius:6px;"></div><p class="body" style="margin:0; font-size:28px;">2,965</p></div>
+<div style="display:flex; align-items:center; gap:24px;"><p class="body" style="width:600px; margin:0; font-size:28px; text-align:right;">LSTM-D</p><div style="width:865px; height:40px; background:#7FA6D9; border-radius:6px;"></div><p class="body" style="margin:0; font-size:28px;">2,979</p></div>
+<div style="display:flex; align-items:center; gap:24px;"><p class="body" style="width:600px; margin:0; font-size:28px; text-align:right;">Média móvel de 24 h (melhor ingênua)</p><div style="width:892px; height:40px; background:#6F7888; border-radius:6px;"></div><p class="body" style="margin:0; font-size:28px;">3,072</p></div>
+</div>
+<p class="small" style="margin-top:24px;">MAE no teste final, em µg/m³ (barras a partir de zero). Todas as redes erram mais que o XGBoost; todos os modelos treinados erram menos que a melhor previsão ingênua.</p>
+
+</section>
+<section id="comparacao" class="num">
+<p class="eyebrow">Comparação estatística</p>
+<h2>Diferença de MAE para o XGBoost (IC de 95%)</h2>
+<div style="display:grid; grid-template-columns:1000px 1fr; gap:56px; align-items:center;">
+<div class="fig" style="padding:16px;"><img src="img/5f204087d71e3c3d53f2d43894eb3a94.png" alt="Diferença de MAE de cada modelo em relação ao XGBoost, com intervalos de confiança de 95 por cento obtidos por bootstrap em blocos" style="width:968px; height:571px;"></div>
+<div class="col" style="gap:32px;">
+<div class="card">
+<h3>Regressão Ridge</h3>
+<p class="body">+0,027 (IC de −0,009 a 0,074): o IC inclui o zero, empate estatístico</p>
+</div>
+<div class="card blue">
+<h3>Redes neurais</h3>
+<p class="body">+0,10 a +0,21: o IC exclui o zero, todas piores que o XGBoost; os dois Seq2Seq com atenção ficam em +0,10 e +0,11</p>
+</div>
+</div>
+</div>
+
+</section>
+<section id="horizonte" class="num alt">
+<p class="eyebrow">Erro por horizonte</p>
+<h2>O erro cresce devagar ao longo das 24 horas</h2>
+<div style="display:grid; grid-template-columns:500px 1fr; gap:56px; align-items:center;">
+<div class="col" style="gap:32px;">
+<div class="stat"><p class="big" style="font-size:96px;">+26%</p><p class="lab">no MAE do XGBoost da 1ª para a 24ª hora (2,29 → 2,89)</p></div>
+<div class="stat"><p class="big blue" style="font-size:96px;">−14%</p><p class="lab">de MAE na 1ª hora em relação à persistência (2,67)</p></div>
+<p class="small">XGBoost e Ridge têm os menores erros em todos os horizontes. O Seq2Seq básico, treinado com <i>teacher forcing</i>, é a rede cujo erro mais cresce.</p>
+</div>
+<div class="col" style="gap:20px;">
+<div class="fig" style="padding:16px;"><img src="img/8dd706add3b60096881e19a6a7e49c57.png" alt="MAE de cada modelo para cada uma das 24 horas previstas no teste final, com as previsões ingênuas em cinza" style="width:1076px; height:530px;"></div>
+<div class="leg">
+<div class="leg-item"><div class="sw" style="background:#0072B2;"></div><p>XGBoost</p></div>
+<div class="leg-item"><div class="sw" style="background:#882E72;"></div><p>Regressão Ridge</p></div>
+<div class="leg-item"><div class="sw" style="background:#8C510A;"></div><p>LSTM-D</p></div>
+<div class="leg-item"><div class="sw" style="background:#009E73;"></div><p>LSTM-R</p></div>
+<div class="leg-item"><div class="sw" style="background:#E69F00;"></div><p>Seq2Seq básico</p></div>
+<div class="leg-item"><div class="sw" style="background:#D55E00;"></div><p>Seq2Seq com atenção</p></div>
+<div class="leg-item"><div class="sw" style="background:#CC79A7;"></div><p>Seq2Seq com atenção por faixas</p></div>
+<div class="leg-item"><div class="sw" style="background:repeating-linear-gradient(90deg,#8A8A8A 0 10px,transparent 10px 16px);"></div><p>Demais previsões ingênuas</p></div>
+<div class="leg-item"><div class="sw" style="background:repeating-linear-gradient(90deg,#1A1A1A 0 10px,transparent 10px 16px);"></div><p>Persistência</p></div>
+</div>
+</div>
+</div>
+
+</section>
+<section id="picos" class="num">
+<p class="eyebrow">Horas de pico</p>
+<h2>Os modelos treinados subestimam as horas de pico</h2>
+<div style="display:grid; grid-template-columns:560px 1fr; gap:48px; align-items:center;">
+<div class="col" style="gap:40px;">
+<div class="stat"><p class="big" style="font-size:88px; white-space:nowrap;">93% a 99%</p><p class="lab">das previsões para horas com PM2,5 ≥ 35 µg/m³ ficam abaixo do observado, em todos os modelos treinados</p></div>
+<div class="card blue">
+<h3>Sem vantagem sobre a persistência</h3>
+<p class="body">Nas horas de pico, nenhum modelo treinado erra claramente menos que repetir o último valor medido.</p>
+</div>
+</div>
+<div class="col" style="gap:16px;">
+<div class="fig" style="padding:16px; flex-direction:column; align-items:stretch;">
+<img src="img/ba6d0c5b231f40e464606c55388e3dd6.png" alt="Legenda: série observada, previsões do XGBoost e da regressão Ridge para a 24ª hora, linha de 35 microgramas por metro cúbico e horas sem medição" style="width:1024px; height:79px; margin-bottom:8px;">
+<div style="height:278px; overflow:hidden;"><img src="img/4b6b91ec61ea20b1257f6094eb0875c5.png" alt="Semana de 11 a 19 de setembro de 2021: as previsões ficam abaixo dos episódios de pico observados" style="width:1024px; height:318px; margin-top:-38px; display:block;"></div>
+</div>
+<p class="small">Trecho de 11 a 19/09/2021, com o maior episódio de pico do teste final.</p>
+</div>
+</div>
+
+</section>
+<section id="variacoes" class="num alt">
+<p class="eyebrow">Variações e verificações</p>
+<h2>Nenhuma variação avaliada no teste final mudou o resultado</h2>
+<div class="stage">
+<div class="cards">
+<div class="card">
+<h3>Variações</h3>
+<p class="body">Perda ponderada, aprendizado residual, perda auxiliar de pico, escolhas da atenção por faixas e retirada do PM10: os menores erros continuam com XGBoost e Ridge</p>
+</div>
+<div class="card">
+<h3>Janela de entrada</h3>
+<p class="body">24, 72 e 96 horas, avaliadas só no bloco de validação: diferenças de até 1,5%; a de 48 horas foi mantida</p>
+</div>
+<div class="card blue">
+<h3>Informação externa</h3>
+<p class="body">Estações vizinhas e meteorologia do Aeroporto: redução de no máximo 0,5% no XGBoost</p>
+</div>
+</div>
+</div>
+
+</section>
+<section id="porque" class="num">
+<p class="eyebrow">Discussão</p>
+<h2>Por que os mais simples não perderam?</h2>
+<div class="why">
+<div class="card">
+<p class="k">≤ 8%</p>
+<p class="t">Todas as redes ficam a no máximo 8% do XGBoost, e nenhuma variação mudou esse quadro; a informação externa foi testada só no XGBoost e na Ridge.</p>
+</div>
+<div class="card">
+<p class="k">0,81</p>
+<p class="t">Autocorrelação em 1 hora, e 0,68 em 24 horas: uma combinação linear das últimas horas e dos termos periódicos já capta boa parte.</p>
+</div>
+<div class="card blue">
+<p class="k">311</p>
+<p class="t">Horas de pico no treino, em cerca de 20 mil horas medidas: hipótese de pouco dado para redes com muito mais parâmetros.</p>
+</div>
+<div class="card blue">
+<p class="k">2</p>
+<p class="t">Profundidade das árvores escolhida para o XGBoost na busca de hiperparâmetros: árvores rasas, com interações só entre pares de variáveis.</p>
+</div>
+</div>
+<p class="note">Os três últimos cartões são hipóteses, compatíveis com os dados e não testadas no trabalho. Zeng et al. (2023): um modelo linear simples foi competitivo com Transformers na previsão de longo prazo.</p>
+
+</section>
+<section id="conclusao" class="num dark">
+<p class="eyebrow">Conclusão</p>
+<h2>Nesta série, modelos mais elaborados não superaram os mais simples</h2>
+<div class="stage">
+<div class="cards">
+<div class="card" style="background:#1F3156;">
+<h3>Erro médio</h3>
+<p class="body">XGBoost e regressão Ridge empatam com os menores erros; pela parcimônia, a Ridge é preferível.</p>
+</div>
+<div class="card" style="background:#1F3156;">
+<h3>Horas de pico</h3>
+<p class="body">Continuam o principal desafio: os modelos treinados subestimam e achatam os episódios de pico.</p>
+</div>
+<div class="card blue" style="background:#1F3156; border-top-color:#7FA6D9;">
+<h3>Procedimento</h3>
+<p class="body">Documentado: configurações, sementes e versões gravadas, e tabelas geradas a partir das previsões salvas.</p>
+</div>
+</div>
+</div>
+
+</section>
+<section id="futuro" class="num">
+<p class="eyebrow">Limitações e trabalhos futuros</p>
+<h2>O que fica em aberto</h2>
+<div class="stage">
+<div class="split">
+<div class="col">
+<h3>Limitações</h3>
+<ul class="pts">
+<li>Uma única estação, sem meteorologia própria</li>
+<li>Poucas horas de pico no teste final (183)</li>
+<li>Bloco de validação com cerca de 32% de horas sem medição</li>
+<li>Busca de hiperparâmetros com 24 tentativas por modelo</li>
+</ul>
+</div>
+<div class="col">
+<h3>Trabalhos futuros</h3>
+<ul class="pts">
+<li>Aprendizado multitarefa com as estações de Minas Gerais</li>
+<li>Transferência de aprendizado de bases maiores e Transformers</li>
+<li>Camada limite planetária e dados de queimadas</li>
+<li>Previsão por quantis, para o risco de hora de pico</li>
+</ul>
+</div>
+</div>
+</div>
+
+</section>
+<section id="obrigado" class="dark">
+<div style="display:flex; flex-direction:column; justify-content:center; height:792px;">
+<p class="eyebrow">Obrigado</p>
+<h1 style="color:var(--onDark); margin-bottom:48px;">Perguntas?</h1>
+<p class="body" style="margin:0 0 8px;">Daniel Fagundes Portes Fernandes</p>
+<p class="small">Código: github.com/DanielPortes/TCC</p>
+</div>
+
+</section>
+<section id="res_pares" class="num">
+<p class="eyebrow">Reserva · Comparação estatística</p>
+<h2 style="margin-bottom:32px;">Todos os pares de modelos</h2>
+<table class="tbl">
+<tr><th>Linha − coluna</th><th style="white-space:nowrap;">LSTM-R</th><th>Seq2Seq básico</th><th>Seq2Seq com atenção</th><th>Seq2Seq com atenção por faixas</th><th>XGBoost</th><th>Ridge</th></tr>
+<tr><td>LSTM-D</td><td class="e">0,035</td><td class="e">0,014</td><td class="w">0,109</td><td class="w">0,103</td><td class="w">0,212</td><td class="w">0,185</td></tr>
+<tr><td>LSTM-R</td><td class="x"></td><td class="e">−0,020</td><td class="w">0,074</td><td class="w">0,068</td><td class="w">0,177</td><td class="w">0,150</td></tr>
+<tr><td>Seq2Seq básico</td><td class="x"></td><td class="x"></td><td class="w">0,094</td><td class="w">0,089</td><td class="w">0,198</td><td class="w">0,170</td></tr>
+<tr><td>Seq2Seq com atenção</td><td class="x"></td><td class="x"></td><td class="x"></td><td class="e">−0,006</td><td class="w">0,103</td><td class="w">0,076</td></tr>
+<tr><td>Seq2Seq com atenção por faixas</td><td class="x"></td><td class="x"></td><td class="x"></td><td class="x"></td><td class="w">0,109</td><td class="w">0,082</td></tr>
+<tr><td>XGBoost</td><td class="x"></td><td class="x"></td><td class="x"></td><td class="x"></td><td class="x"></td><td class="e">−0,027</td></tr>
+</table>
+<p class="note">Diferença de MAE no teste final (linha menos coluna, µg/m³). Laranja: o modelo da linha erra mais, com IC de 95% que exclui o zero. Cinza: empate estatístico. Bootstrap em blocos de uma semana, 2.000 reamostragens.</p>
+
+</section>
+<section id="res_hpo" class="num">
+<p class="eyebrow">Reserva · Busca de hiperparâmetros</p>
+<h2 style="margin-bottom:32px;">Hiperparâmetros escolhidos</h2>
+<div style="display:grid; grid-template-columns:1100px 1fr; gap:48px; align-items:start;">
+<div class="col">
+<table class="tbl">
+<tr><th>Rede</th><th>Taxa de aprendizado</th><th>Dropout</th><th>Camadas</th><th>Neurônios</th><th>Completas</th></tr>
+<tr><td>LSTM-D</td><td>0,0025</td><td>0,3</td><td>2</td><td>192</td><td>7</td></tr>
+<tr><td>LSTM-R</td><td>0,0018</td><td>0,05</td><td>3</td><td>320</td><td>10</td></tr>
+<tr><td>Seq2Seq básico</td><td>0,0018</td><td>0,05</td><td>3</td><td>96</td><td>12</td></tr>
+<tr><td>Seq2Seq com atenção</td><td>0,0025</td><td>0,15</td><td>1</td><td>160/160</td><td>8</td></tr>
+<tr><td>Seq2Seq com atenção por faixas</td><td>0,007</td><td>0,3</td><td>1</td><td>128/160</td><td>11</td></tr>
+</table>
+<p class="note">24 tentativas por rede. Completas: tentativas das redes que não foram interrompidas cedo. Neurônios a/b: codificador/decodificador.</p>
+</div>
+<div class="col" style="gap:24px;">
+<div class="card blue" style="padding:28px 32px;">
+<h3 style="font-size:36px;">XGBoost</h3>
+<p class="line2">Profundidade 2, até 320 árvores com parada antecipada, taxa de aprendizado 0,0745; as 24 tentativas foram até o fim.</p>
+</div>
+<div class="card" style="padding:28px 32px;">
+<h3 style="font-size:36px;">Regressão Ridge</h3>
+<p class="line2">Coeficiente de penalização 10⁴, o maior dos seis valores testados no bloco de validação.</p>
+</div>
+</div>
+</div>
+
+</section>
+<section id="res_contexto" class="num">
+<p class="eyebrow">Reserva · Informação externa</p>
+<h2 style="margin-bottom:32px;">Estações vizinhas e meteorologia</h2>
+<table class="tbl">
+<tr><th>Entradas (previsão da estação Sapo)</th><th>Ridge</th><th>XGBoost</th><th>Diferença no XGBoost</th><th>IC de 95%</th></tr>
+<tr><td>Apenas a própria estação</td><td>2,806</td><td>2,776</td><td>—</td><td>—</td></tr>
+<tr><td>+ PM2,5 e PM10 das vizinhas</td><td>2,832</td><td>2,775</td><td>−0,001</td><td>−0,015 a 0,012</td></tr>
+<tr><td>+ meteorologia do Aeroporto</td><td>3,149</td><td>2,777</td><td>0,001</td><td>−0,017 a 0,021</td></tr>
+<tr><td>+ vizinhas e meteorologia</td><td>3,300</td><td>2,771</td><td>−0,005</td><td>−0,026 a 0,017</td></tr>
+<tr><td class="b">Treino com as três estações</td><td>2,835</td><td class="b">2,761</td><td class="b">−0,014</td><td class="b">−0,024 a −0,005</td></tr>
+</table>
+<p class="note">MAE no teste final, em µg/m³, com as 48 horas anteriores de cada variável. As entradas foram remontadas de forma simplificada, por isso o XGBoost só com a própria estação tem 2,776, e não 2,767. Só o treino com as três estações reduziu o erro com IC que exclui o zero: 0,5%. Na Ridge, a meteorologia, que tem lacunas longas, aumentou o erro.</p>
+
+</section>
+</div>
+<script src="sync.js"></script>
+<script>
+const stage = document.getElementById('stage');
+const slides = [...stage.children];
+const N = slides.length;
+const params = new URLSearchParams(location.search);
+const isStatic = params.has('static');            // usado só para gerar miniaturas
+let cur = 0;
+function fit() {
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  stage.style.transform = 'translate(' + (innerWidth - 1920 * s) / 2 + 'px,' + (innerHeight - 1080 * s) / 2 + 'px) scale(' + s + ')';
+}
+function show(i) {
+  cur = Math.min(Math.max(i, 0), N - 1);
+  slides.forEach((s, j) => s.classList.toggle('on', j === cur));
+  document.title = 'Slides da defesa · ' + (cur + 1) + ' / ' + N;
+}
+function go(i) { show(i); if (!isStatic) Sync.send(cur); }
+addEventListener('resize', fit);
+fit();
+if (isStatic) { show(parseInt(params.get('n') || '1', 10) - 1); }
+else {
+  show(Sync.load(0));
+  Sync.listen(i => show(i));
+  Sync.heartbeat('slides');
+  Sync.onAskState(() => Sync.send(cur));
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key;
+    if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' || k === ' ' || k === 'Enter') { e.preventDefault(); go(cur + 1); }
+    else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp' || k === 'Backspace') { e.preventDefault(); go(cur - 1); }
+    else if (k === 'Home') go(0);
+    else if (k === 'f' || k === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+  });
+  // esconde o cursor parado sobre o slide
+  let ct; addEventListener('mousemove', () => { document.body.classList.remove('hidecursor'); clearTimeout(ct); ct = setTimeout(() => document.body.classList.add('hidecursor'), 1500); });
+}
+</script>
+</body></html>

@@ -1,0 +1,37 @@
+# Apresentador da defesa do TCC
+
+Slides e prompter em janelas separadas que andam juntas: avançar numa janela avança a outra.
+
+Defesa: *Estudo comparativo de modelos para previsão horária de PM2,5*, Ciência da Computação, UFJF.
+
+## Como usar
+
+**Online:** abra https://danielportes.github.io/apresentador-defesa-tcc/
+
+**Sem internet:** baixe o repositório (Code → Download ZIP), descompacte e abra o `index.html` no Chrome ou no Edge. Não precisa de servidor nem de instalar nada.
+
+1. Na página do prompter, clique em **Abrir janela dos slides**. O aviso no pé da lateral fica verde: **Slides conectados**.
+2. No Google Meet, em **Apresentar → Uma janela** (ou **Uma guia**), escolha a janela **Slides da defesa**.
+3. Avance pela janela dos slides (setas, Page Down/Up, espaço ou passador). O prompter acompanha sozinho.
+
+## Teclas
+
+| Onde | Tecla | Ação |
+|---|---|---|
+| As duas janelas | → ↓ Page Down Espaço | próximo slide |
+| As duas janelas | ← ↑ Page Up | slide anterior |
+| As duas janelas | Home | primeiro slide |
+| Slides | F | tela cheia |
+| Prompter | duplo clique num trecho | vai para esse slide |
+| Prompter | A | modo âncoras (destaca só o negrito) |
+| Prompter | L | recolhe a lateral |
+| Prompter | + / − | tamanho da letra |
+
+Rolar o texto do prompter não troca o slide da banca.
+
+## Arquivos
+
+- `index.html`: prompter, com o roteiro de fala de cada slide.
+- `slides.html`: os 23 slides (20 da apresentação e 3 de reserva).
+- `sync.js`: sincronia entre as duas janelas.
+- `deck.css`, `img/`, `thumbs/`, `fonts/`: estilo, figuras, miniaturas e fontes (Space Grotesk, Inter e Atkinson Hyperlegible, sob a SIL Open Font License).

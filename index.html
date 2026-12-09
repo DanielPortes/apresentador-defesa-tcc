@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Prompter da defesa</title>
+<link rel="stylesheet" href="fonts.css">
+</head><body>
+<style>
+/* Lateral mínima e recolhível: só o slide atual e o próximo. O roteiro rola sozinho até o slide atual. */
+:root {
+  --bg: #0F1A2F; --panel: #172643; --line: #24365A; --text: #F3F0E8; --muted: #9BA7BE; --accent: #E8A15A; --blue: #8FB3E6;
+  --font-read: 'Atkinson Hyperlegible', 'Segoe UI', Arial, sans-serif;
+  --font-ui: 'Space Grotesk', 'Segoe UI', Arial, sans-serif;
+  --read-size: 34px; --side: 280px;
+  color-scheme: dark;
+}
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--text); font-family: var(--font-ui); }
+* { box-sizing: border-box; }
+button { font: inherit; color: inherit; }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.app { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); height: 100%; }
+.app.closed { grid-template-columns: 0 minmax(0, 1fr); }
+
+.side { background: var(--panel); border-right: 1px solid var(--line); padding: 14px 16px 16px max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 14px; overflow: hidden; min-width: 0; }
+.app.closed .side { padding: 0; border: none; }
+.app.closed .side > * { display: none; }
+.label { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+.thumb { display: flex; flex-direction: column; }
+.thumb img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: #0B1324; display: block; }
+.thumb.now img { border: 2px solid var(--accent); }
+.thumb .t { font-size: 15px; line-height: 1.3; margin: 6px 0 0; color: var(--text); }
+.thumb.next .t { color: var(--muted); }
+
+.toggle { position: fixed; top: 6px; z-index: 2; width: 26px; height: 26px; border-radius: 8px; border: 1px solid #31466F; background: var(--line); color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; opacity: .7; left: calc(var(--side) - 34px); }
+.toggle:hover { opacity: 1; color: var(--text); }
+.app.closed + .toggle { left: max(10px, env(safe-area-inset-left, 0px)); }
+
+.script { overflow-y: auto; scroll-behavior: smooth; padding-block: 28px 70vh; padding-left: 48px; padding-right: max(48px, env(safe-area-inset-right, 0px)); }
+.app.closed .script { padding-left: 64px; }
+.block { max-width: 34em; font-size: var(--read-size); margin: 0 0 1.4em; padding: .55em 0 .55em .9em; border-left: 6px solid transparent; transition: opacity .25s, border-color .25s; cursor: pointer; }
+.block.past { opacity: .32; }
+.block.future { opacity: .62; }
+.block.current { opacity: 1; border-left-color: var(--accent); cursor: default; }
+.bhead { font-family: var(--font-ui); font-size: 15px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin: 0 0 .5em; display: flex; gap: 14px; flex-wrap: wrap; }
+.bhead .dur { color: var(--muted); letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+.block p.say { font-family: var(--font-read); line-height: 1.55; margin: 0 0 .7em; text-wrap: pretty; }
+.block p.say b { color: #FFE2BF; font-weight: 700; }
+.link { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+.open { background: var(--accent); border: none; color: #1B1408; font-weight: 600; font-size: 15px; border-radius: 10px; padding: 10px 12px; cursor: pointer; }
+.open:hover { background: #F0B272; }
+.status { font-size: 13px; color: var(--muted); margin: 0; display: flex; align-items: center; gap: 8px; }
+.status i { width: 9px; height: 9px; border-radius: 50%; background: #6B7790; display: inline-block; }
+.status.ok i { background: #6FD08F; }
+.status.ok { color: var(--text); }
+/* modo âncoras (tecla A): o texto comum fica apagado, ainda legível; o negrito fica em destaque */
+.anchors .block p.say { color: rgba(243, 240, 232, .40); }
+.anchors .block p.say b { color: #FFD7A6; }
+.cue { font-family: var(--font-ui); font-size: 15px; font-weight: 600; color: var(--blue); margin: .2em 0 0; letter-spacing: .04em; }
+
+/* celular: sem lateral; toque no próximo trecho para avançar */
+@media (max-width: 860px) {
+  .app, .app.closed { grid-template-columns: minmax(0, 1fr); }
+  .side, .toggle { display: none; }
+  .script, .app.closed .script { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .block { padding-left: .6em; }
+}
+@media (prefers-reduced-motion: reduce) { .script { scroll-behavior: auto; } .block { transition: none; } }
+</style>
+
+<div class="app" id="app">
+  <aside class="side" aria-label="Slides">
+    <div class="thumb now">
+      <p class="label">Agora</p>
+      <img id="imgNow" alt="">
+      <p class="t" id="tNow"></p>
+    </div>
+    <div class="thumb next">
+      <p class="label">Próximo</p>
+      <img id="imgNext" alt="">
+      <p class="t" id="tNext"></p>
+    </div>
+    <div class="link">
+      <button class="open" id="openSlides" type="button">Abrir janela dos slides</button>
+      <p class="status" id="status"><i></i><span>Slides fechados</span></p>
+    </div>
+  </aside>
+  <main class="script" id="script" aria-live="polite"></main>
+</div>
+<button class="toggle" id="toggle" type="button" aria-label="Recolher a lateral" title="Recolher ou abrir a lateral (tecla L). Tecla A: modo âncoras">‹</button>
+
+<script src="sync.js"></script>
+<script>
+const S = [{"id": "cover", "n": 1, "title": "Capa", "paras": ["Olá a todos. Agradeço aos professores Heder e Leonardo por participarem da banca, e à professora Luciana pela orientação.", "Meu nome é Daniel Fagundes Portes Fernandes, e vou apresentar o meu trabalho de conclusão de curso: um <b>estudo comparativo</b> de modelos para a previsão horária de PM2,5.", "Em resumo, comparei <b>sete modelos treinados</b>, entre redes recorrentes, o XGBoost e uma regressão linear, e <b>cinco previsões ingênuas</b>, que não são treinadas, na tarefa de prever, a cada hora, a concentração de PM2,5 nas 24 horas seguintes. A apresentação tem <b>quatro partes</b>: o problema, os dados e o método, os resultados e as conclusões."], "secs": 47, "words": 102, "res": false}, {"id": "problema", "n": 2, "title": "O problema", "paras": ["Começo pelo problema. O PM2,5 é a fração do material particulado com diâmetro de até <b>2,5 micrômetros</b>. Por ser tão fino, ele <b>penetra fundo</b> no sistema respiratório, e a literatura o associa a doenças respiratórias e cardiovasculares e ao aumento de internações e de mortalidade.", "Por isso, saber com <b>um dia de antecedência</b> que a concentração vai subir tem valor prático: pode apoiar alertas à população e ações preventivas.", "Em termos práticos, a tarefa é esta, à direita no slide: a partir das medições até agora, prever o PM2,5 de cada uma das próximas 24 horas. Não é um único número para amanhã, mas <b>24 valores</b>, um para cada hora."], "secs": 51, "words": 110, "res": false}, {"id": "dificuldade", "n": 3, "title": "Por que é difícil", "paras": ["Essa previsão é difícil por três motivos.", "Primeiro, a série é <b>ruidosa</b>: há subidas bruscas e curtas da concentração, que não se repetem como um ciclo.", "Segundo, os dados são <b>incompletos</b>: o equipamento falha e deixa horas, às vezes semanas, sem medição. Além disso, a concentração depende da <b>meteorologia</b> e das emissões, que muitas estações não medem.", "E terceiro, <b>não há consenso</b> sobre o modelo. A literatura usa modelos muito variados, de redes neurais a árvores de decisão; cada trabalho relata bons resultados para o modelo que propõe, mas faltam critérios padronizados para compará-los. E, em outros problemas de previsão, <b>modelos simples</b> se mostraram competitivos com modelos bem mais complexos. Foi isso que motivou este trabalho: comparar modelos de <b>complexidades diferentes</b> numa estação que mede apenas material particulado, com as mesmas variáveis e as mesmas regras de avaliação."], "secs": 64, "words": 138, "res": false}, {"id": "objetivo", "n": 4, "title": "Objetivo", "paras": ["O objetivo geral, então, é comparar diferentes modelos para a previsão horária de PM2,5 nas 24 horas seguintes.", "Ele se divide em quatro objetivos específicos, que são também as etapas do trabalho. Um: <b>preparar</b> as séries horárias de PM2,5 e de variáveis exógenas, como o PM10, e transformá-las em exemplos de entrada e saída. Dois: <b>imputar</b> os dados faltantes. Três: ajustar e <b>treinar</b> os modelos propostos: redes recorrentes, um modelo baseado em árvores de decisão e uma regressão linear. E quatro: <b>avaliar</b> as previsões pelo erro médio, pela evolução do erro ao longo das 24 horas e pelo comportamento nos picos de concentração, verificando se as diferenças entre os modelos são estatisticamente significativas."], "secs": 52, "words": 113, "res": false}, {"id": "estacao", "n": 5, "title": "Dados: estação Sapo", "paras": ["Passo aos dados. Eles vêm da rede de monitoramento da Fundação Estadual do Meio Ambiente de Minas Gerais, a FEAM. Antes, uma definição que uso no resto da apresentação: <b>hora de pico</b> é uma hora com PM2,5 de pelo menos 35 microgramas por metro cúbico, e <b>episódio de pico</b> é uma sequência de horas de pico consecutivas. O limiar de 35 é uma <b>escolha deste trabalho</b>: fica perto da meta intermediária de 37,5 da Organização Mundial da Saúde, que vale para a média de 24 horas, e é atingida em cerca de 1% das horas. Na estação escolhida, metade das horas tem até 11, então 35 é cerca de <b>três vezes</b> o valor típico.", "Das <b>38 estações</b> que medem PM2,5, fiz uma triagem por indicadores de qualidade da série, como a cobertura e o tamanho das lacunas. As duas mais bem colocadas foram <b>Rio Doce</b>, que só tem dados desde 2020 e cerca de 57 horas de pico, e Sapo.", "A estação Sapo, em Conceição do Mato Dentro, tem sete anos de dados, com <b>51.205 horas</b> de PM2,5 medido e cerca de <b>590 horas de pico</b>. O gráfico mostra a série horária, a média diária e a linha de 35. A estação mede PM2,5 e PM10, mas <b>não mede variáveis meteorológicas</b>."], "secs": 97, "words": 211, "res": false}, {"id": "divisao", "n": 6, "title": "Divisão temporal", "paras": ["Os dados são divididos por datas, em ordem cronológica, para que nenhum modelo treine com dados posteriores aos que vai prever.", "No período de desenvolvimento, de 2017 a 2020, o bloco de treino vai até <b>outubro de 2019</b>. O bloco de validação, até maio de 2020, serve para a <b>parada antecipada</b>, que interrompe o treinamento quando o erro nesse bloco para de cair, e, na regressão Ridge, para escolher a penalização.", "O teste preliminar, o resto de 2020, foi consultado várias vezes nos estudos preliminares, enquanto eu escolhia as variáveis e os modelos, e por isso <b>deixou de ser independente</b>. Então reservei <b>2021 a 2023</b> como teste final, que não foi consultado em nenhuma escolha de variáveis, de modelos ou de hiperparâmetros, as configurações fixadas antes do treino, como o número de camadas. O treino e a validação mantêm as datas dos estudos preliminares.", "Embaixo está a validação cruzada temporal, usada <b>só na busca de hiperparâmetros</b>: em três partições, o treino cresce de 50 para 65 e para 80%, e a validação, de 15%, avança no tempo. A validação da última partição termina em 95% do período; os 5% finais continuam no bloco de validação."], "secs": 90, "words": 195, "res": false}, {"id": "lacunas", "n": 7, "title": "Lacunas e imputação", "paras": ["Com a divisão definida, as lacunas. O gráfico mostra a porcentagem de horas medidas em cada mês, com uma cor para cada bloco da divisão que acabei de mostrar. A maior lacuna tem <b>48 dias</b>, de dezembro de 2019 a janeiro de 2020, e cai no bloco de validação.", "Como os modelos precisam de janelas completas, as lacunas recebem valores imputados, com uma regra: <b>nenhuma informação posterior</b> ao fim do treino. Dentro do treino, uso <b>interpolação linear</b> entre os valores medidos antes e depois da lacuna. Depois do fim do treino, <b>repito o último valor</b> medido, como aconteceria em uso real, em que o valor seguinte ainda não existe.", "Os modelos também recebem um <b>indicador de ausência</b>, que vale 1 nas horas imputadas e 0 nas medidas. E as horas a prever com valor imputado <b>não entram no cálculo do erro</b>, nem no treinamento nem na avaliação, porque um valor imputado <b>não é uma medição</b>: comparar a previsão com ele mediria o quanto o modelo imita a imputação. Na avaliação, é o que fazem Li e colaboradores em previsão de tráfego."], "secs": 84, "words": 181, "res": false}, {"id": "tarefa", "n": 8, "title": "Tarefa e variáveis", "paras": ["Agora, a tarefa. A cada hora, o modelo recebe as <b>48 horas anteriores</b> e prevê as <b>24 seguintes</b>.", "Na janela entram as variáveis do slide. Os <b>termos periódicos</b> são senos e cossenos que indicam a posição de cada hora nos ciclos do dia, da semana e do ano. Escolhi 48 horas pela <b>autocorrelação</b>, que mede o quanto o valor de uma hora se parece com o de horas antes: ela é de 0,81 em 1 hora, 0,68 em 24 e 0,60 em 48.", "Os modelos recebem também <b>variáveis futuras conhecidas</b>, cujo valor na hora prevista já é conhecido no momento da previsão. Na figura, a previsão é emitida às 14 horas de uma quarta-feira. Já se sabe que daqui a 5 horas serão 19 horas de quarta, então os termos periódicos dessa hora são conhecidos. O PM10 das 19 horas de terça também é conhecido, porque <b>já foi medido</b>; uso esse valor e a sua variação desde as 16 horas.", "Para a última hora prevista, as 14 horas de quinta, o mesmo horário do dia anterior é o próprio instante da previsão. Por isso o PM10 entra com <b>defasagem de 24 horas</b>: é a menor com a qual o valor já existe para todas as 24 horas previstas."], "secs": 96, "words": 208, "res": false}, {"id": "modelos", "n": 9, "title": "Modelos", "paras": ["Estes são os modelos comparados, de quatro famílias.", "As LSTM, redes de memória de curto e longo prazo, leem a série hora a hora e guardam um estado com o que viram. A <b>LSTM direta</b>, ou LSTM-D, resume os 48 estados com uma atenção, que dá um peso a cada hora, e produz as 24 horas de uma vez; a <b>LSTM recursiva</b>, ou LSTM-R, prevê uma hora e reinsere essa previsão para prever a seguinte.", "Os modelos sequência-para-sequência, ou Seq2Seq, têm um <b>codificador</b>, que lê a janela, e um <b>decodificador</b>, que prevê hora a hora. No básico, o decodificador recebe a previsão anterior. Nos dois com atenção, o decodificador <b>não recebe as próprias previsões</b>. No Seq2Seq com atenção, a cada hora prevista, a atenção pondera as 48 horas da janela. No com atenção por faixas, ela pondera <b>seis faixas</b> escolhidas pela autocorrelação, como a última hora e o mesmo horário de ontem, e cada hora prevista parte do mesmo estado inicial, sem depender da hora anterior.", "O <b>XGBoost</b> soma muitas árvores de decisão pequenas, cada uma corrigindo o erro das anteriores, e a <b>regressão Ridge</b> é uma regressão linear com penalização; nos dois, há <b>um modelo para cada</b> uma das 24 horas previstas.", "Como referência, há <b>cinco previsões ingênuas</b>, que não são treinadas: a persistência, que repete o último valor; as sazonais, que repetem o mesmo horário de ontem ou de anteontem; e as médias móveis de 24 horas e de 6 horas, esta um meio-termo entre a persistência e a de 24. Elas <b>servem de referência</b>: sem elas, um erro isolado não diz se um modelo acrescenta algo."], "secs": 124, "words": 269, "res": false}, {"id": "caminho", "n": 10, "title": "Caminho dos dados", "paras": ["Este slide resume o caminho dos dados. Em azul, a <b>preparação</b>: divisão por datas, imputação, normalização das entradas das redes e da Ridge, que coloca as variáveis na mesma escala com a média e o desvio-padrão do treino, e montagem das janelas. A imputação e a normalização são <b>refeitas toda vez</b> que o fim do treino muda.", "Em verde, o treinamento. Na busca de hiperparâmetros, cada rede e o XGBoost têm <b>24 tentativas</b>, e fica a de menor erro absoluto médio, o MAE, nas três partições. No treino final, são <b>quatro sementes</b>, isto é, quatro repetições do treino com sorteios aleatórios diferentes. Todos os modelos recebem as mesmas variáveis e a mesma janela e são avaliados no <b>mesmo teste final</b>, que não foi consultado em nenhuma escolha.", "Em laranja, a previsão a partir de cada hora de 2021 a 2023 e a <b>avaliação</b>."], "secs": 66, "words": 143, "res": false}, {"id": "avaliacao", "n": 11, "title": "Avaliação", "paras": ["A avaliação responde a três perguntas, sempre no teste final.", "A primeira: <b>quanto cada modelo erra?</b> O <b>MAE</b> é a média das diferenças absolutas entre previsão e valor medido; o RMSE pesa mais os erros grandes; o R² é a fração da variação da série que o modelo explica; e o MBE, o erro médio com sinal, mostra se o modelo tende a prever acima ou abaixo. Calculo também o MAE em cada uma das 24 horas previstas.", "A segunda: como os modelos se saem nas <b>horas de pico</b>? Calculo o MAE nessas horas e a porcentagem das previsões para elas que ficam <b>abaixo do observado</b>. Como 35 é uma escolha, repito com 25 e 50, as metas intermediárias da Organização Mundial da Saúde vizinhas à de 37,5.", "A terceira: <b>a diferença é real?</b> Cada modelo é comparado com o de menor MAE pelo bootstrap em blocos: sorteio 2.000 vezes, com reposição, <b>semanas inteiras</b> dos erros já calculados, e recalculo a diferença de MAE; nada é treinado de novo. Sorteio semanas, e não horas, porque erros de horas vizinhas são parecidos; e, como o MAE é uma média, a ordem entre as semanas não muda o resultado. Só afirmo que um modelo é melhor quando o intervalo de confiança de 95% <b>exclui o zero</b>; caso contrário, é um <b>empate estatístico</b>."], "secs": 102, "words": 220, "res": false}, {"id": "resultado", "n": 12, "title": "Resultado principal", "paras": ["Este é o resultado principal. As barras mostram o MAE de cada modelo no teste final, em microgramas por metro cúbico.", "O XGBoost teve o menor erro, <b>2,77</b>, seguido de perto pela regressão Ridge, com <b>2,79</b>. A diferença entre os dois não é estatisticamente significativa: é um <b>empate</b>.", "As cinco redes neurais ficaram entre <b>2,87 e 2,98</b>, todas piores que o XGBoost. E todos os modelos treinados erraram menos que a <b>melhor previsão ingênua</b>, a média móvel de 24 horas, com 3,07.", "Em laranja, os dois modelos em empate estatístico. Entre os modelos treinados, a diferença entre o melhor e o pior é de 0,21, <b>menos de 8%</b> do erro."], "secs": 51, "words": 110, "res": false}, {"id": "comparacao", "n": 13, "title": "Comparação estatística", "paras": ["Este slide mostra de onde vêm essas conclusões. Cada histograma mostra as 2.000 reamostragens da diferença de MAE entre um modelo e o XGBoost; entre as linhas tracejadas está o <b>intervalo de confiança de 95%</b>, e a linha vermelha marca o zero.", "À esquerda, a LSTM direta: o intervalo vai de 0,169 a 0,255 e fica <b>longe do zero</b>, então ela é <b>de fato pior</b>. O mesmo vale para <b>todas as redes</b>. Os dois Seq2Seq com atenção são as redes que menos erram, cerca de <b>0,10 e 0,11</b> a mais que o XGBoost; as outras três erram de 0,18 a 0,21 a mais.", "À direita, a regressão Ridge: ela erra, em média, <b>0,027 a mais</b>, mas o intervalo vai de menos 0,009 a 0,074 e <b>inclui o zero</b>. Por isso, XGBoost e Ridge <b>empatam</b>; mesmo no limite do intervalo, a Ridge erraria 0,07 a mais, <b>menos de 3%</b> do erro. E a Ridge também erra menos que todas as redes, com intervalos que excluem o zero; então a conclusão não depende de considerar o XGBoost um modelo simples. Entre os dois, o princípio da <b>parcimônia</b> favorece a Ridge, que é o modelo mais simples."], "secs": 90, "words": 194, "res": false}, {"id": "horizonte", "n": 14, "title": "Erro por horizonte", "paras": ["Aqui está o erro para cada uma das 24 horas previstas. O erro cresce com o horizonte, mas <b>cresce devagar</b>. No XGBoost, o MAE vai de 2,29 na primeira hora para 2,89 na última, um aumento de <b>26%</b>. Na primeira hora, ele erra <b>14% menos</b> que a persistência, a linha preta tracejada, que tem 2,67.", "O XGBoost, em azul, e a Ridge, em roxo, têm os <b>menores erros</b> em todos os horizontes.", "Entre as redes, o Seq2Seq básico, em laranja-claro, é o que <b>mais piora</b> ao longo das 24 horas. Ele foi treinado com <b><i>teacher forcing</i></b>, a forma original desses modelos, ou seja, recebendo o valor real da hora anterior, mas no uso recebe a própria previsão. A LSTM recursiva, treinada já com as próprias previsões, <b>piora menos</b>. A diferença é compatível com a forma de treinamento, mas os dois modelos também diferem na arquitetura, e a forma de treinamento <b>não foi testada separadamente</b>."], "secs": 71, "words": 154, "res": false}, {"id": "picos", "n": 15, "title": "Horas de pico", "paras": ["O ponto fraco comum a todos os modelos treinados são as horas de pico. Em <b>93% a 99%</b> das previsões para horas com PM2,5 de pelo menos 35, dependendo do modelo, o valor previsto ficou abaixo do observado.", "O gráfico mostra o trecho de 11 a 19 de setembro de 2021, no teste final: em preto, o observado; em azul, o XGBoost; e em roxo tracejado, a regressão Ridge, as duas prevendo 24 horas à frente. Os modelos acompanham bem o valor médio da série, mas <b>achatam os episódios</b> de pico, como o do dia 16, que chega a <b>101</b>, o maior valor do teste final.", "Nas horas de pico, nenhum modelo treinado mostrou <b>vantagem clara</b> sobre simplesmente repetir o último valor medido. Entre eles, quem menos erra nessas horas é a regressão Ridge, com <b>17,0</b>; o XGBoost tem <b>18,8</b>. Uma explicação possível é que as entradas não trazem <b>sinal</b> de que um episódio de pico vai começar: sem esse sinal, um modelo ajustado para errar pouco na média prevê um valor próximo do habitual."], "secs": 81, "words": 175, "res": false}, {"id": "variacoes", "n": 16, "title": "Variações e verificações", "paras": ["Para saber se esse resultado depende de detalhes do método, testei variações: uma perda, a medida de erro que o treinamento minimiza, que pesa mais as horas com concentração alta; o aprendizado residual, em que a rede prevê só uma correção sobre uma combinação de previsões ingênuas; uma perda auxiliar de pico; desfazer as escolhas da atenção por faixas; e retirar as variáveis do PM10. <b>Nenhuma delas mudou</b> quais modelos têm os menores erros: <b>nenhuma rede ficou abaixo</b> do XGBoost nem da Ridge.", "A janela de entrada, verificada só no bloco de validação, mostrou diferenças de até <b>1,5%</b>; só no XGBoost uma janela maior foi um pouco melhor, cerca de 1%. A de 48 horas foi mantida para deixar todos os modelos nas <b>mesmas condições</b>.", "Também testei, no XGBoost e na Ridge, as duas estações vizinhas, Aeroporto e Córregos, e a meteorologia do Aeroporto. A maior redução foi de <b>0,5%</b>, ao treinar o XGBoost com as três estações juntas; as outras combinações empataram no XGBoost, e, na regressão Ridge, a meteorologia <b>aumentou o erro</b>. Por isso, o trabalho não afirma que a falta de meteorologia é o que limita a previsão nesta série."], "secs": 89, "words": 193, "res": false}, {"id": "porque", "n": 17, "title": "Por que os mais simples não perderam?", "paras": ["Fica a pergunta: por que os modelos mais simples não perderam? As redes ficam a no máximo <b>8%</b> do XGBoost, e nenhuma variação mudou esse quadro; a informação externa, testada no XGBoost e na Ridge, reduziu o erro em no máximo <b>0,5%</b>.", "O trabalho não testa a causa, mas os dados sugerem <b>três hipóteses</b>.", "Primeira: a autocorrelação é de <b>0,81</b> em uma hora e de 0,68 em 24 horas. Uma <b>combinação linear</b> das últimas horas e dos termos periódicos, que é o que a regressão Ridge faz, já capta boa parte disso.", "Segunda: as redes têm <b>muito mais parâmetros</b>, e o treino tem cerca de 20 mil horas medidas e só <b>311 horas de pico</b>; pode ser pouco dado para elas.", "Terceira: o próprio XGBoost escolheu árvores rasas, de <b>profundidade 2</b>, que captam no máximo interações entre pares de variáveis, embora a busca permitisse árvores mais profundas.", "Zeng e colaboradores mostraram algo parecido em outro problema: um modelo linear simples foi <b>competitivo</b> com Transformers na previsão de longo prazo. Não é o mesmo problema, mas a lição é a mesma: <b>incluir um modelo linear</b> na comparação."], "secs": 86, "words": 186, "res": false}, {"id": "conclusao", "n": 18, "title": "Conclusão", "paras": ["Para concluir: nesta série, os modelos mais elaborados não superaram os mais simples.", "Quanto ao erro médio, o XGBoost e a regressão Ridge <b>empatam</b> com os menores erros, e, pela <b>parcimônia</b>, a <b>Ridge é preferível</b>. Isso reforça a recomendação de incluir previsões ingênuas e um modelo linear nessas comparações.", "As horas de pico continuam sendo o <b>principal desafio</b>: os modelos treinados <b>subestimam e achatam</b> os episódios.", "Por fim, o trabalho deixa um <b>procedimento documentado</b>, que pode ser executado de novo: tudo segue arquivos de configuração, cada treinamento grava as sementes, os hiperparâmetros e as versões usadas, e as tabelas e figuras são geradas a partir das previsões salvas. O código está disponível no <b>GitHub</b>."], "secs": 53, "words": 114, "res": false}, {"id": "futuro", "n": 19, "title": "Limitações e trabalhos futuros", "paras": ["O trabalho tem limitações. Usa <b>uma única estação</b>, sem meteorologia própria. O teste final tem poucas horas de pico, <b>183</b>, o que deixa as conclusões sobre picos menos precisas. O bloco de validação tem cerca de <b>32%</b> de horas sem medição, o que pode ter prejudicado a parada antecipada das redes e do XGBoost. E a busca de hiperparâmetros teve <b>24 tentativas</b> nas redes e no XGBoost, um orçamento limitado.", "Como trabalhos futuros, vejo <b>quatro caminhos</b>: aprendizado <b>multitarefa</b>, com todas as estações da rede de Minas Gerais aprendidas juntas; <b>transferência de aprendizado</b> a partir de bases maiores, o que abriria espaço para Transformers; testar de forma sistemática variáveis como a altura da <b>camada limite planetária</b>, a camada de ar junto ao solo em que os poluentes se misturam, e dados de queimadas; e a previsão por <b>quantis</b>, em vez de um único valor, para indicar o risco de uma hora de pico mesmo quando o valor mais provável é baixo."], "secs": 74, "words": 160, "res": false}, {"id": "obrigado", "n": 20, "title": "Perguntas", "paras": ["Agradeço à professora Luciana pela orientação ao longo do trabalho, e aos professores da banca pela leitura e pela presença.", "<b>Obrigado pela atenção</b>. Fico à disposição para as perguntas."], "secs": 13, "words": 29, "res": false}, {"id": "res_pares", "n": 21, "title": "Reserva: todos os pares de modelos", "paras": ["Slide de reserva, para uma pergunta sobre as diferenças entre as redes. Cada célula é a diferença de MAE entre o modelo da linha e o da coluna. Os dois Seq2Seq com atenção <b>empatam entre si</b> e <b>erram menos</b> que as outras três redes; a LSTM-D, a LSTM-R e o Seq2Seq básico empatam entre si. Todas as redes <b>erram mais</b> que o XGBoost e que a Ridge, e <b>XGBoost e Ridge empatam</b>."], "secs": 33, "words": 72, "res": true}, {"id": "res_hpo", "n": 22, "title": "Reserva: hiperparâmetros escolhidos", "paras": ["Slide de reserva, para uma pergunta sobre a busca de hiperparâmetros. Foram <b>24 tentativas</b> por modelo, com o Optuna e o método TPE, que <b>sorteia as primeiras</b> tentativas e depois propõe as seguintes a partir das anteriores, e o MAE médio das três partições da validação cruzada temporal. Nas redes, parte das tentativas foi interrompida cedo; a coluna <b>Completas</b> mostra quantas foram até o fim. O XGBoost escolheu árvores de <b>profundidade 2</b>, com no máximo 320 árvores e parada antecipada. A Ridge ficou fora da busca: o coeficiente de penalização foi escolhido no bloco de validação, e o escolhido, <b>10 elevado a 4</b>, foi o maior dos seis testados, e valores maiores não foram avaliados no texto, que lista isso nas limitações. Numa verificação feita depois, com 3 vezes 10 elevado a 4 e com 10 elevado a 5, o erro de validação <b>piora</b>."], "secs": 66, "words": 144, "res": true}, {"id": "res_contexto", "n": 23, "title": "Reserva: estações vizinhas e meteorologia", "paras": ["Slide de reserva, para uma pergunta sobre meteorologia. A estação Sapo não mede meteorologia, então usei as estações vizinhas Aeroporto e Córregos e a meteorologia do Aeroporto, com as 48 horas anteriores. No XGBoost, só o treino com as três estações reduziu o erro com intervalo que exclui o zero, e em apenas <b>0,5%</b>. Na Ridge, a meteorologia, que tem lacunas longas, <b>aumentou o erro</b>."], "secs": 30, "words": 65, "res": true}];
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('prompter:' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('prompter:' + k, JSON.stringify(v)); } catch (e) {} }
+};
+const fmt = s => { s = Math.max(0, Math.round(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+const thumb = n => 'thumbs/s' + String(n).padStart(2, '0') + '.png';
+
+let cur = Math.min(Math.max(Sync.load(0), 0), S.length - 1);
+let size = store.get('size', 34);
+
+const root = $('script');
+S.forEach((s, i) => {
+  const el = document.createElement('section');
+  el.className = 'block';
+  el.dataset.i = i;
+  const head = '<p class="bhead"><span>' + s.n + ' · ' + s.title + '</span><span class="dur">' + (s.res ? 'reserva' : '≈ ' + fmt(s.secs)) + '</span></p>';
+  const body = s.paras.map(p => '<p class="say">' + p + '</p>').join('');
+  const cue = s.res ? '' : (i < S.length - 1 && !S[i + 1].res) ? '<p class="cue">▸ Avance para o slide ' + (s.n + 1) + ': ' + S[i + 1].title + '</p>' : '<p class="cue">▸ Fim. Perguntas da banca. Os slides seguintes são de reserva: abra só se perguntarem.</p>';
+  el.innerHTML = head + body + cue;
+  el.addEventListener('dblclick', () => go(i));
+  root.appendChild(el);
+});
+const blocks = [...root.children];
+
+// marca o slide atual (destaque e miniaturas) sem mexer na rolagem
+function mark(i) {
+  cur = Math.min(Math.max(i, 0), S.length - 1);
+  blocks.forEach((b, j) => b.className = 'block ' + (j < cur ? 'past' : j === cur ? 'current' : 'future'));
+  $('imgNow').src = thumb(S[cur].n); $('imgNow').alt = 'Slide ' + S[cur].n + ': ' + S[cur].title;
+  $('tNow').textContent = S[cur].n + ' · ' + S[cur].title;
+  if (cur < S.length - 1) {
+    $('imgNext').src = thumb(S[cur + 1].n); $('imgNext').alt = 'Slide ' + S[cur + 1].n + ': ' + S[cur + 1].title;
+    $('tNext').textContent = S[cur + 1].n + ' · ' + S[cur + 1].title;
+    $('imgNext').parentElement.hidden = false;
+  } else { $('imgNext').parentElement.hidden = true; }
+}
+// rolagem feita pelo próprio prompter (teclas, clique): ignorada pelo leitor de rolagem até terminar
+let auto = false, autoTimer = 0;
+function autoScroll(top, behavior) {
+  auto = true; clearTimeout(autoTimer);
+  autoTimer = setTimeout(() => { auto = false; }, behavior === 'smooth' ? 900 : 150);
+  root.scrollTo({ top, behavior });
+}
+function go(i, smooth = true) {
+  mark(i);
+  Sync.send(cur);
+  autoScroll(blocks[cur].offsetTop - root.clientHeight * 0.06, smooth ? 'smooth' : 'instant');
+}
+root.addEventListener('scrollend', () => { if (auto) { clearTimeout(autoTimer); auto = false; } });
+function setSize(v) {
+  size = Math.min(Math.max(v, 20), 64);
+  document.documentElement.style.setProperty('--read-size', size + 'px');
+  store.set('size', size);
+  requestAnimationFrame(() => autoScroll(blocks[cur].offsetTop - root.clientHeight * 0.06, 'instant'));
+}
+function setOpen(open) {
+  $('app').classList.toggle('closed', !open);
+  $('toggle').textContent = open ? '‹' : '›';
+  $('toggle').setAttribute('aria-label', open ? 'Recolher a lateral' : 'Abrir a lateral');
+  store.set('sideOpen', open);
+  requestAnimationFrame(() => autoScroll(blocks[cur].offsetTop - root.clientHeight * 0.06, 'instant'));
+}
+function setAnchors(on) { document.body.classList.toggle('anchors', on); store.set('anchors', on); }
+$('toggle').addEventListener('click', () => setOpen($('app').classList.contains('closed')));
+
+// mantém a tela acesa durante a apresentação (útil no celular)
+let lock = null;
+async function keepAwake() { if (lock) return; try { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } catch (e) {} }
+document.addEventListener('pointerdown', keepAwake);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+
+document.addEventListener('keydown', e => {
+  keepAwake();
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key;
+  if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' || k === ' ') { e.preventDefault(); go(cur + 1); }
+  else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp') { e.preventDefault(); go(cur - 1); }
+  else if (k === '+' || k === '=') setSize(size + 2);
+  else if (k === '-' || k === '_') setSize(size - 2);
+  else if (k === 'l' || k === 'L') setOpen($('app').classList.contains('closed'));
+  else if (k === 'a' || k === 'A') setAnchors(!document.body.classList.contains('anchors'));
+  else if (k === 'Home') go(0);
+});
+setOpen(store.get('sideOpen', true));
+// quando os slides avançam (tecla ou passador na janela dos slides), o prompter acompanha
+Sync.listen(i => { mark(i); autoScroll(blocks[cur].offsetTop - root.clientHeight * 0.06, 'smooth'); });
+Sync.watch('slides', ok => { const s = $('status'); s.classList.toggle('ok', ok); s.querySelector('span').textContent = ok ? 'Slides conectados' : 'Slides fechados'; });
+$('openSlides').addEventListener('click', () => {
+  const w = window.open('slides.html', 'slides-defesa', 'popup=yes,width=1280,height=760');
+  if (w) { Sync.setPopup(w); try { w.focus(); } catch (e) {} }
+});
+// quando a janela dos slides aparece (aberta agora ou depois de recarregar o prompter), pergunta em que slide ela está:
+// o que a banca vê é a referência
+Sync.onNewPeer(() => Sync.ask());
+Sync.ask();
+setAnchors(store.get('anchors', false));
+setSize(size);
+mark(cur); autoScroll(blocks[cur].offsetTop - root.clientHeight * 0.06, 'instant');
+// a fonte do roteiro muda a altura dos trechos: reposiciona quando ela carregar e quando a janela mudar de tamanho
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => autoScroll(blocks[cur].offsetTop - root.clientHeight * 0.06, 'instant'));
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => autoScroll(blocks[cur].offsetTop - root.clientHeight * 0.06, 'instant'), 150); });
+</script>
+
+</body></html>
