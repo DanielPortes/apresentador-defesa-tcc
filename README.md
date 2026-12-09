@@ -26,8 +26,13 @@ Defesa: *Estudo comparativo de modelos para previsão horária de PM2,5*, Ciênc
 | Prompter | A | modo âncoras (destaca só o negrito) |
 | Prompter | L | recolhe a lateral |
 | Prompter | + / − | tamanho da letra |
+| Prompter | T | inicia ou pausa o cronômetro |
 
 Rolar o texto do prompter não troca o slide da banca.
+
+## Cronômetro
+
+Fica na lateral do prompter (e no canto superior esquerdo quando a lateral está recolhida). **Iniciar/Pausar** ou tecla **T**; **Zerar** pede um segundo clique em até 3 segundos, para não zerar por engano. Ele continua contando mesmo se a página for recarregada. Abaixo do tempo aparece o intervalo previsto para o slide atual e o total previsto (≈ 24:41); o tempo fica laranja quando passa do fim previsto do slide atual.
 
 ## Arquivos
 

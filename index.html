@@ -22,19 +22,19 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .app { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); height: 100%; }
 .app.closed { grid-template-columns: 0 minmax(0, 1fr); }
 
-.side { background: var(--panel); border-right: 1px solid var(--line); padding: 14px 16px 16px max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 14px; overflow: hidden; min-width: 0; }
+.side { background: var(--panel); border-right: 1px solid var(--line); padding: 14px 16px 16px max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 12px; overflow: hidden; min-width: 0; }
 .app.closed .side { padding: 0; border: none; }
 .app.closed .side > * { display: none; }
 .label { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
 .thumb { display: flex; flex-direction: column; }
-.thumb img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: #0B1324; display: block; }
+.thumb img { width: 100%; max-width: calc((100vh - 360px) / 2 * 16 / 9); align-self: flex-start; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: #0B1324; display: block; }
 .thumb.now img { border: 2px solid var(--accent); }
 .thumb .t { font-size: 15px; line-height: 1.3; margin: 6px 0 0; color: var(--text); }
 .thumb.next .t { color: var(--muted); }
 
 .toggle { position: fixed; top: 6px; z-index: 2; width: 26px; height: 26px; border-radius: 8px; border: 1px solid #31466F; background: var(--line); color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; opacity: .7; left: calc(var(--side) - 34px); }
 .toggle:hover { opacity: 1; color: var(--text); }
-.app.closed + .toggle { left: max(10px, env(safe-area-inset-left, 0px)); }
+.app.closed ~ .toggle { left: max(10px, env(safe-area-inset-left, 0px)); }
 
 .script { overflow-y: auto; scroll-behavior: smooth; padding-block: 28px 70vh; padding-left: 48px; padding-right: max(48px, env(safe-area-inset-right, 0px)); }
 .app.closed .script { padding-left: 64px; }
@@ -46,6 +46,19 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .bhead .dur { color: var(--muted); letter-spacing: .04em; font-variant-numeric: tabular-nums; }
 .block p.say { font-family: var(--font-read); line-height: 1.55; margin: 0 0 .7em; text-wrap: pretty; }
 .block p.say b { color: #FFE2BF; font-weight: 700; }
+/* cronômetro */
+.timer { display: flex; flex-direction: column; }
+.trow { display: flex; align-items: center; gap: 8px; }
+.clock { font-family: var(--font-ui); font-size: 34px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: .02em; color: var(--text); flex: 1; line-height: 1; }
+.timer.idle .clock { color: var(--muted); }
+.timer.late .clock, .miniclock.late { color: var(--accent); }
+.tbtn { background: var(--line); border: 1px solid #31466F; color: var(--text); font-size: 13px; font-weight: 600; border-radius: 8px; padding: 6px 9px; cursor: pointer; }
+.tbtn:hover { background: #2C4270; }
+.tbtn.warn { background: #7A3B22; border-color: #A4532F; }
+.plan { font-size: 13px; color: var(--muted); margin: 6px 0 0; font-variant-numeric: tabular-nums; }
+.miniclock { display: none; position: fixed; top: 6px; left: 42px; z-index: 2; height: 26px; padding: 0 9px; border-radius: 8px; background: var(--line); border: 1px solid #31466F; color: var(--text); font: 600 15px/24px var(--font-ui); font-variant-numeric: tabular-nums; cursor: pointer; }
+.app.closed ~ .miniclock { display: block; }
+.miniclock.idle { color: var(--muted); }
 .link { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
 .open { background: var(--accent); border: none; color: #1B1408; font-weight: 600; font-size: 15px; border-radius: 10px; padding: 10px 12px; cursor: pointer; }
 .open:hover { background: #F0B272; }
@@ -80,6 +93,15 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
       <img id="imgNext" alt="">
       <p class="t" id="tNext"></p>
     </div>
+    <div class="timer idle" id="timer">
+      <p class="label">Tempo</p>
+      <div class="trow">
+        <span class="clock" id="clock">00:00</span>
+        <button class="tbtn" id="tPlay" type="button" title="Iniciar ou pausar (tecla T)">Iniciar</button>
+        <button class="tbtn" id="tReset" type="button" title="Zerar o cronômetro (clique duas vezes)">Zerar</button>
+      </div>
+      <p class="plan" id="plan"></p>
+    </div>
     <div class="link">
       <button class="open" id="openSlides" type="button">Abrir janela dos slides</button>
       <p class="status" id="status"><i></i><span>Slides fechados</span></p>
@@ -87,6 +109,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   </aside>
   <main class="script" id="script" aria-live="polite"></main>
 </div>
+<button class="miniclock idle" id="miniClock" type="button" title="Iniciar ou pausar (tecla T)">00:00</button>
 <button class="toggle" id="toggle" type="button" aria-label="Recolher a lateral" title="Recolher ou abrir a lateral (tecla L). Tecla A: modo âncoras">‹</button>
 
 <script src="sync.js"></script>
@@ -175,7 +198,42 @@ document.addEventListener('keydown', e => {
   else if (k === 'l' || k === 'L') setOpen($('app').classList.contains('closed'));
   else if (k === 'a' || k === 'A') setAnchors(!document.body.classList.contains('anchors'));
   else if (k === 'Home') go(0);
+  else if (k === 't' || k === 'T') toggleTimer();
 });
+// cronômetro: continua contando mesmo se a página for recarregada
+const PLAN = (() => { let t = 0; return S.map(s => { const a = t; if (!s.res) t += s.secs; return { a, b: t }; }); })();
+const PLAN_TOTAL = S.filter(s => !s.res).reduce((t, s) => t + s.secs, 0);
+let tm = store.get('timer', { start: null, acc: 0 });
+const elapsed = () => (tm.acc + (tm.start ? Date.now() - tm.start : 0)) / 1000;
+const clk = s => { s = Math.floor(s); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+function drawTimer() {
+  const e = elapsed(), p = PLAN[cur], idle = !tm.start && tm.acc === 0;
+  const late = !idle && !S[cur].res && e > p.b + 15;      // passou do previsto para o fim deste slide (com folga de 15 s)
+  $('clock').textContent = clk(e); $('miniClock').textContent = clk(e);
+  $('timer').classList.toggle('idle', idle); $('miniClock').classList.toggle('idle', idle);
+  $('timer').classList.toggle('late', late); $('miniClock').classList.toggle('late', late);
+  $('tPlay').textContent = tm.start ? 'Pausar' : (idle ? 'Iniciar' : 'Continuar');
+  $('plan').textContent = (S[cur].res ? 'reserva' : 'previsto: ' + fmt(p.a) + ' a ' + fmt(p.b)) + ' · total ' + fmt(PLAN_TOTAL);
+}
+function toggleTimer() {
+  if (tm.start) { tm.acc += Date.now() - tm.start; tm.start = null; } else tm.start = Date.now();
+  store.set('timer', tm); drawTimer();
+}
+let resetArm = null;
+function resetTimer() {
+  if (!resetArm) {                                       // primeiro clique só arma; o segundo, em até 3 s, zera
+    $('tReset').textContent = 'Confirmar'; $('tReset').classList.add('warn');
+    resetArm = setTimeout(() => { resetArm = null; $('tReset').textContent = 'Zerar'; $('tReset').classList.remove('warn'); }, 3000);
+    return;
+  }
+  clearTimeout(resetArm); resetArm = null; $('tReset').textContent = 'Zerar'; $('tReset').classList.remove('warn');
+  tm = { start: null, acc: 0 }; store.set('timer', tm); drawTimer();
+}
+$('tPlay').addEventListener('click', toggleTimer);
+$('miniClock').addEventListener('click', toggleTimer);
+$('tReset').addEventListener('click', resetTimer);
+setInterval(drawTimer, 250);
+addEventListener('storage', e => { if (e.key === 'prompter:timer') { tm = store.get('timer', tm); drawTimer(); } });
 setOpen(store.get('sideOpen', true));
 // quando os slides avançam (tecla ou passador na janela dos slides), o prompter acompanha
 Sync.listen(i => { mark(i); autoScroll(blocks[cur].offsetTop - root.clientHeight * 0.06, 'smooth'); });
@@ -190,6 +248,7 @@ Sync.onNewPeer(() => Sync.ask());
 Sync.ask();
 setAnchors(store.get('anchors', false));
 setSize(size);
+drawTimer();
 mark(cur); autoScroll(blocks[cur].offsetTop - root.clientHeight * 0.06, 'instant');
 // a fonte do roteiro muda a altura dos trechos: reposiciona quando ela carregar e quando a janela mudar de tamanho
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => autoScroll(blocks[cur].offsetTop - root.clientHeight * 0.06, 'instant'));
