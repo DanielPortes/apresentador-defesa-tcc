@@ -4,11 +4,17 @@ Slides e prompter em janelas separadas que andam juntas: avançar numa janela av
 
 Defesa: *Estudo comparativo de modelos para previsão horária de PM2,5*, Ciência da Computação, UFJF.
 
+## Como abrir (rápido)
+
+**No Windows:** abra a pasta do repositório e dê **duplo clique em `abrir.bat`** (ou direto no `index.html`). Abre no navegador; não precisa instalar nada, nem servidor, nem internet.
+
+**Sem a pasta:** abra https://danielportes.github.io/apresentador-defesa-tcc/
+
+Prefira Chrome ou Edge. Se o Windows perguntar com qual programa abrir o `index.html`, escolha o Chrome.
+
+Para atualizar a pasta depois de mudanças: `git pull` dentro dela.
+
 ## Como usar
-
-**Online:** abra https://danielportes.github.io/apresentador-defesa-tcc/
-
-**Sem internet:** baixe o repositório (Code → Download ZIP), descompacte e abra o `index.html` no Chrome ou no Edge. Não precisa de servidor nem de instalar nada.
 
 1. Na página do prompter, clique em **Abrir janela dos slides**. O aviso no pé da lateral fica verde: **Slides conectados**.
 2. No Google Meet, em **Apresentar → Uma janela** (ou **Uma guia**), escolha a janela **Slides da defesa**.
