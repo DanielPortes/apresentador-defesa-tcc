@@ -16,9 +16,12 @@ Para atualizar a pasta depois de mudanças: `git pull` dentro dela.
 
 ## Como usar
 
-1. Na página do prompter, clique em **Abrir janela dos slides**. O aviso no pé da lateral fica verde: **Slides conectados**.
-2. No Google Meet, em **Apresentar → Uma janela** (ou **Uma guia**), escolha a janela **Slides da defesa**.
-3. Avance pela janela dos slides (setas, Page Down/Up, espaço ou passador). O prompter acompanha sozinho.
+1. Na página do prompter, clique em **ou abrir numa guia (para o Meet)**, logo abaixo do botão laranja. Os slides abrem numa guia nova.
+2. Arraste essa guia para fora, formando uma janela própria, e deixe-a ao lado do prompter (ou no outro monitor). O aviso no pé da lateral fica verde: **Slides conectados**.
+3. No Google Meet, em **Apresentar → Uma guia**, escolha a guia **Slides da defesa**. Assim a banca vê **só o slide**: sem barra de endereço, sem abas e sem nome de pasta.
+4. Avance pela janela dos slides (setas, Page Down/Up, espaço ou passador). O prompter acompanha sozinho.
+
+O botão laranja **Abrir janela dos slides** abre uma janela pequena (pop-up). Ela também sincroniza, mas se for compartilhada em **Apresentar → Uma janela**, o Meet mostra a barra de endereço com o caminho do arquivo. Nesse caso, aperte **F** nos slides (tela cheia) ou use o link online, que mostra só `danielportes.github.io`.
 
 ## Teclas
 
